@@ -1,7 +1,9 @@
 import unittest
+from io import StringIO
 from decimal import Decimal
+from unittest.mock import patch
 
-from bill_split_calculator import calculate
+from bill_split_calculator import calculate, main
 
 
 class BillSplitTests(unittest.TestCase):
@@ -29,6 +31,16 @@ class BillSplitTests(unittest.TestCase):
     def test_invalid_amount(self):
         with self.assertRaisesRegex(ValueError, "valid decimal"):
             calculate("ten", 2)
+
+    def test_extreme_amount_returns_clear_api_error(self):
+        with self.assertRaisesRegex(ValueError, "supported decimal precision"):
+            calculate("1e100", 2)
+
+    def test_cli_reports_extreme_amount_without_traceback(self):
+        error = StringIO()
+        with patch("sys.stderr", error):
+            self.assertEqual(main(["1e100", "2"]), 2)
+        self.assertIn("supported decimal precision", error.getvalue())
 
 
 if __name__ == "__main__":

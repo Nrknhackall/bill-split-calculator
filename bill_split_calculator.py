@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, DecimalException, InvalidOperation, ROUND_HALF_UP
 
 CENT = Decimal("0.01")
 
@@ -25,12 +25,15 @@ def calculate(subtotal: str, people: int, tax_rate: str = "0", tip_rate: str = "
         raise ValueError("amounts and rates must be finite numbers")
     if base < 0 or tax_pct < 0 or tip_pct < 0:
         raise ValueError("subtotal and rates must not be negative")
-    tax = money(base * tax_pct / Decimal(100))
-    tip = money(base * tip_pct / Decimal(100))
-    total = money(base) + tax + tip
-    total_cents = int(total * 100)
-    each, extra = divmod(total_cents, people)
-    shares = tuple(Decimal(each + (1 if index < extra else 0)) / 100 for index in range(people))
+    try:
+        tax = money(base * tax_pct / Decimal(100))
+        tip = money(base * tip_pct / Decimal(100))
+        total = money(base) + tax + tip
+        total_cents = int(total * 100)
+        each, extra = divmod(total_cents, people)
+        shares = tuple(Decimal(each + (1 if index < extra else 0)) / 100 for index in range(people))
+    except DecimalException as exc:
+        raise ValueError("amounts exceed supported decimal precision") from exc
     return {"subtotal": money(base), "tax": tax, "tip": tip, "total": total, "shares": shares}
 
 
